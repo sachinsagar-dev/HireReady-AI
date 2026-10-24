@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react'
+import { useState, useRef } from 'react'
 import "../style/home.scss"
 import { useInterview } from '../hooks/useInterview.js'
 import { useNavigate } from 'react-router'
@@ -16,9 +16,15 @@ const Home = () => {
     const handleGenerateReport = async () => {
         setSubmitError("")
         const resumeFile = resumeInputRef.current.files[ 0 ]
-        const data = await generateReport({ jobDescription, selfDescription, resumeFile })
+        let data
+        try {
+            data = await generateReport({ jobDescription, selfDescription, resumeFile })
+        } catch (error) {
+            setSubmitError(error.response?.data?.message || "Could not generate the interview plan. Please try again.")
+            return
+        }
         if (!data) {
-            setSubmitError("Could not generate the interview plan. Check the server logs and try again.")
+            setSubmitError("Could not generate the interview plan. Please try again.")
             return
         }
         navigate(`/interview/${data._id}`)

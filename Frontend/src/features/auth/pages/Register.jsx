@@ -1,4 +1,4 @@
-import React,{useState} from 'react'
+import { useState } from 'react'
 import { useNavigate, Link } from 'react-router'
 import { useAuth } from '../hooks/useAuth'
 
@@ -8,13 +8,19 @@ const Register = () => {
     const [ username, setUsername ] = useState("")
     const [ email, setEmail ] = useState("")
     const [ password, setPassword ] = useState("")
+    const [ error, setError ] = useState("")
 
     const {loading,handleRegister} = useAuth()
     
     const handleSubmit = async (e) => {
         e.preventDefault()
-        await handleRegister({username,email,password})
-        navigate("/")
+        setError("")
+        try {
+            await handleRegister({ username, email, password })
+            navigate("/")
+        } catch (requestError) {
+            setError(requestError.response?.data?.message || "Unable to register. Please try again.")
+        }
     }
 
     if(loading){
@@ -27,6 +33,7 @@ const Register = () => {
                 <h1>Register</h1>
 
                 <form onSubmit={handleSubmit}>
+                    {error && <p role="alert">{error}</p>}
 
                     <div className="input-group">
                         <label htmlFor="username">Username</label>

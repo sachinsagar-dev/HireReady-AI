@@ -2,6 +2,7 @@ const userModel = require("../models/user.model")
 const bcrypt = require("bcryptjs")
 const jwt = require("jsonwebtoken")
 const tokenBlacklistModel = require("../models/blacklist.model")
+const { getAuthCookieOptions } = require("../utils/authCookie")
 
 /**
  * @name registerUserController
@@ -12,16 +13,22 @@ const tokenBlacklistModel = require("../models/blacklist.model")
 
 async function registerUserController(req, res) {
 
-    const { username, email, password } = req.body
+    const { username, email, password } = req.body || {}
 
-    if (!username || !email || !password) {
+    if (typeof username !== "string" || typeof email !== "string" || typeof password !== "string"
+        || !username.trim() || username.trim().length > 40
+        || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+        || password.length < 8 || Buffer.byteLength(password, "utf8") > 72) {
         return res.status(400).json({
-            message: "Please provide username, email and password"
+            message: "Provide a username, valid email, and a password between 8 and 72 bytes."
         })
     }
 
+    const normalizedEmail = email.trim().toLowerCase()
+    const normalizedUsername = username.trim()
+
     const isUserAlreadyExists = await userModel.findOne({
-        $or: [ { username }, { email } ]
+        $or: [ { username: normalizedUsername }, { email: normalizedEmail } ]
     })
 
     if (isUserAlreadyExists) {
@@ -33,8 +40,8 @@ async function registerUserController(req, res) {
     const hash = await bcrypt.hash(password, 10)
 
     const user = await userModel.create({
-        username,
-        email,
+        username: normalizedUsername,
+        email: normalizedEmail,
         password: hash
     })
 
@@ -44,7 +51,7 @@ async function registerUserController(req, res) {
         { expiresIn: "1d" }
     )
 
-    res.cookie("token", token)
+    res.cookie("token", token, getAuthCookieOptions())
 
 
     res.status(201).json({
@@ -65,9 +72,12 @@ async function registerUserController(req, res) {
  */
 async function loginUserController(req, res) {
 
-    const { email, password } = req.body
+    const { email, password } = req.body || {}
+    if (typeof email !== "string" || typeof password !== "string" || Buffer.byteLength(password, "utf8") > 72) {
+        return res.status(400).json({ message: "Email and password are required." })
+    }
 
-    const user = await userModel.findOne({ email })
+    const user = await userModel.findOne({ email: email.trim().toLowerCase() })
 
     if (!user) {
         return res.status(400).json({
@@ -89,7 +99,7 @@ async function loginUserController(req, res) {
         { expiresIn: "1d" }
     )
 
-    res.cookie("token", token)
+    res.cookie("token", token, getAuthCookieOptions())
     res.status(200).json({
         message: "User loggedIn successfully.",
         user: {
@@ -103,10 +113,14 @@ async function logoutUserController(req, res) {
     const token = req.cookies.token
 
     if (token) {
-        await tokenBlacklistModel.create({ token })
+        const decodedToken = jwt.decode(token)
+        const expiresAt = decodedToken?.exp
+            ? new Date(decodedToken.exp * 1000)
+            : new Date(Date.now() + 24 * 60 * 60 * 1000)
+        await tokenBlacklistModel.create({ token, expiresAt })
     }
 
-    res.clearCookie("token")
+    res.clearCookie("token", getAuthCookieOptions())
 
     res.status(200).json({
         message: "User logged out successfully"
@@ -121,8 +135,7 @@ async function logoutUserController(req, res) {
 async function getMeController(req, res) {
 
     const user = await userModel.findById(req.user.id)
-
-
+    if (!user) return res.status(401).json({ message: "User account no longer exists." })
 
     res.status(200).json({
         message: "User details fetched successfully",

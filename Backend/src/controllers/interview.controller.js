@@ -1,6 +1,8 @@
 const pdfParse = require("pdf-parse")
-const { generateInterviewReport, generateResumePdf } = require("../services/ai.service")
+const { generateInterviewReport } = require("../services/ai.service")
 const interviewReportModel = require("../models/interviewReport.model")
+const path = require("node:path")
+const { pathToFileURL } = require("node:url")
 
 
 
@@ -16,20 +18,33 @@ async function generateInterViewReportController(req, res) {
     if (!jobDescription?.trim()) {
         return res.status(400).json({ message: "Job description is required." })
     }
+    if (jobDescription.length > 5000 || (selfDescription && selfDescription.length > 5000)) {
+        return res.status(400).json({ message: "Descriptions must be 5,000 characters or fewer." })
+    }
 
     if (!req.file && !selfDescription?.trim()) {
         return res.status(400).json({ message: "Upload a PDF resume or enter a self-description." })
     }
 
     if (req.file) {
-        if (req.file.mimetype !== "application/pdf") {
+        if (req.file.mimetype !== "application/pdf" || req.file.buffer.subarray(0, 5).toString() !== "%PDF-") {
             return res.status(400).json({ message: "Only PDF resumes are supported." })
         }
 
-        const parser = new pdfParse.PDFParse(Uint8Array.from(req.file.buffer))
+        const pdfJsPackageDir = path.dirname(require.resolve("pdfjs-dist/package.json"))
+        const standardFontDataUrl = pathToFileURL(
+            path.join(pdfJsPackageDir, "standard_fonts") + path.sep
+        ).href
+        const parser = new pdfParse.PDFParse({
+            data: Uint8Array.from(req.file.buffer),
+            standardFontDataUrl
+        })
         try {
             const resumeContent = await parser.getText()
             resume = resumeContent.text
+            if (resume.length > 30000) {
+                return res.status(400).json({ message: "Extracted resume text is too long." })
+            }
         } finally {
             await parser.destroy()
         }

@@ -1,6 +1,6 @@
 import { getAllInterviewReports, generateInterviewReport, getInterviewReportById } from "../services/interview.api"
-import { useContext, useEffect } from "react"
-import { InterviewContext } from "../interview.context"
+import { useCallback, useContext, useEffect } from "react"
+import { InterviewContext } from "../InterviewContext.js"
 import { useParams } from "react-router"
 
 
@@ -13,51 +13,53 @@ export const useInterview = () => {
         throw new Error("useInterview must be used within an InterviewProvider")
     }
 
-    const { loading, setLoading, report, setReport, reports, setReports } = context
+    const { loading, setLoading, report, setReport, reports, setReports, error, setError } = context
 
     const generateReport = async ({ jobDescription, selfDescription, resumeFile }) => {
         setLoading(true)
-        let response = null
+        setError("")
         try {
-            response = await generateInterviewReport({ jobDescription, selfDescription, resumeFile })
+            const response = await generateInterviewReport({ jobDescription, selfDescription, resumeFile })
             setReport(response.interviewReport)
+            return response.interviewReport
         } catch (error) {
-            console.log(error)
+            setError(error.response?.data?.message || "Could not generate the interview plan.")
+            throw error
         } finally {
             setLoading(false)
         }
-
-        return response?.interviewReport ?? null
     }
 
-    const getReportById = async (interviewId) => {
+    const getReportById = useCallback(async (interviewId) => {
         setLoading(true)
-        let response = null
+        setError("")
+        setReport(null)
         try {
-            response = await getInterviewReportById(interviewId)
+            const response = await getInterviewReportById(interviewId)
             setReport(response.interviewReport)
+            return response.interviewReport
         } catch (error) {
-            console.log(error)
+            setError(error.response?.data?.message || "Could not load this interview plan.")
+            return null
         } finally {
             setLoading(false)
         }
-        return response.interviewReport
-    }
+    }, [ setError, setLoading, setReport ])
 
-    const getReports = async () => {
+    const getReports = useCallback(async () => {
         setLoading(true)
-        let response = null
+        setError("")
         try {
-            response = await getAllInterviewReports()
+            const response = await getAllInterviewReports()
             setReports(response.interviewReports)
+            return response.interviewReports
         } catch (error) {
-            console.log(error)
+            setError(error.response?.data?.message || "Could not load your interview plans.")
+            return []
         } finally {
             setLoading(false)
         }
-
-        return response.interviewReports
-    }
+    }, [ setError, setLoading, setReports ])
 
     useEffect(() => {
         if (interviewId) {
@@ -65,8 +67,8 @@ export const useInterview = () => {
         } else {
             getReports()
         }
-    }, [ interviewId ])
+    }, [ interviewId, getReportById, getReports ])
 
-    return { loading, report, reports, generateReport, getReportById, getReports }
+    return { loading, report, reports, error, generateReport, getReportById, getReports }
 
 }

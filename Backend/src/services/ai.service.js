@@ -1,6 +1,6 @@
 const { GoogleGenAI } = require("@google/genai");
-const {z}=require("zod")
-const {zodToJsonSchema}=require("zod-to-json-schema")
+const { z } = require("zod")
+const { zodToJsonSchema } = require("zod-to-json-schema")
 const ai = new GoogleGenAI({
     apiKey:process.env.GOOGLE_GENAI_API_KEY
 });
@@ -32,24 +32,34 @@ const interviewReportSchema = z.object({
 
 
 async function generateInterviewReport({ resume, selfDescription, jobDescription }) {
-
-
     const prompt = `Generate an interview report for a candidate with the following details:
                         Resume: ${resume}
                         Self Description: ${selfDescription}
                         Job Description: ${jobDescription}
 `
 
-    const response = await ai.models.generateContent({
-        model: "gemini-3-flash-preview",
-        contents: prompt,
-        config: {
-            responseMimeType: "application/json",
-            responseSchema: zodToJsonSchema(interviewReportSchema),
-        }
-    })
+    const retryableStatuses = [ 429, 500, 503, 504 ]
+    const maxAttempts = 3
+    let response
 
-    return JSON.parse(response.text)
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+        try {
+            response = await ai.models.generateContent({
+                model: process.env.GEMINI_MODEL || "gemini-3-flash-preview",
+                contents: prompt,
+                config: {
+                    responseMimeType: "application/json",
+                    responseSchema: zodToJsonSchema(interviewReportSchema),
+                }
+            })
+            break
+        } catch (error) {
+            if (!retryableStatuses.includes(Number(error.status)) || attempt === maxAttempts) throw error
+            await new Promise((resolve) => setTimeout(resolve, 500 * (2 ** (attempt - 1))))
+        }
+    }
+
+    return interviewReportSchema.parse(JSON.parse(response.text))
 
 
 }
