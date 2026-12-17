@@ -1,0 +1,65 @@
+.auth-nav {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.85rem 1.5rem;
+    color: #e6edf3;
+    background: #161b22;
+    border-bottom: 1px solid #2a3348;
+
+    &__brand {
+        color: #e6edf3;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+    &__actions {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+    }
+
+    &__user,
+    &__error {
+        color: #aeb8c4;
+        font-size: 0.85rem;
+    }
+
+    &__error { color: #ff7b89; }
+
+    &__link {
+        color: #e6edf3;
+        font-size: 0.9rem;
+        text-decoration: none;
+
+        &:hover { color: #ff6b9d; }
+        &:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+        &--primary {
+            padding: 0.5rem 0.8rem;
+            color: #fff;
+            background: #ff2d78;
+            border-radius: 0.45rem;
+        }
+    }
+
+    button {
+        padding: 0.5rem 0.8rem;
+        color: #fff;
+        background: #ff2d78;
+        border: 0;
+        border-radius: 0.45rem;
+        cursor: pointer;
+        font: inherit;
+
+        &:disabled { opacity: 0.6; cursor: wait; }
+        &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    }
+}
+
+@media (max-width: 520px) {
+    .auth-nav { padding: 0.75rem 1rem; }
+    .auth-nav__user { display: none; }
+}

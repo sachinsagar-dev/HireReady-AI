@@ -1,5 +1,5 @@
 const pdfParse = require("pdf-parse")
-const { generateInterviewReport } = require("../services/ai.service")
+const { generateProfileAnalysis, generatePreparationPlan } = require("../services/ai.service")
 const interviewReportModel = require("../models/interviewReport.model")
 const path = require("node:path")
 const { pathToFileURL } = require("node:url")
@@ -8,7 +8,7 @@ const { pathToFileURL } = require("node:url")
 
 
 /**
- * @description Controller to generate interview report based on user self description, resume and job description.
+ * @description Analyze a candidate profile and create the first-stage report.
  */
 async function generateInterViewReportController(req, res) {
 
@@ -50,25 +50,75 @@ async function generateInterViewReportController(req, res) {
         }
     }
 
-    const interViewReportByAi = await generateInterviewReport({
+    const profile = {
         resume,
         selfDescription,
         jobDescription
-    })
+    }
+    const analysis = await generateProfileAnalysis(profile)
 
     const interviewReport = await interviewReportModel.create({
         user: req.user.id,
-        resume,
-        selfDescription,
-        jobDescription,
-        ...interViewReportByAi
+        ...profile,
+        ...analysis,
+        technicalQuestions: [],
+        behavioralQuestions: [],
+        preparationPlan: [],
+        requestedDays: 7,
+        planGenerated: false
     })
 
     res.status(201).json({
-        message: "Interview report generated successfully.",
+        message: "Candidate profile analyzed successfully.",
         interviewReport
     })
 
+}
+
+/**
+ * @description Generate the roadmap and question sets for an analyzed report.
+ */
+async function generatePreparationPlanController(req, res) {
+    const { days } = req.body || {}
+    const requestedDays = Number(days)
+
+    if (!Number.isInteger(requestedDays) || requestedDays < 7 || requestedDays > 30) {
+        return res.status(400).json({ message: "Preparation duration must be a whole number from 7 to 30 days." })
+    }
+
+    const interviewReport = await interviewReportModel.findOne({
+        _id: req.params.interviewId,
+        user: req.user.id
+    })
+
+    if (!interviewReport) {
+        return res.status(404).json({ message: "Interview report not found." })
+    }
+
+    const profile = {
+        resume: interviewReport.resume || "",
+        selfDescription: interviewReport.selfDescription || "",
+        jobDescription: interviewReport.jobDescription
+    }
+    const analysis = {
+        title: interviewReport.title,
+        matchScore: interviewReport.matchScore,
+        relevantSkills: interviewReport.relevantSkills || [],
+        skillGaps: interviewReport.skillGaps || []
+    }
+    const preparation = await generatePreparationPlan({ profile, analysis, days: requestedDays })
+
+    interviewReport.technicalQuestions = preparation.technicalQuestions
+    interviewReport.behavioralQuestions = preparation.behavioralQuestions
+    interviewReport.preparationPlan = preparation.preparationPlan
+    interviewReport.requestedDays = requestedDays
+    interviewReport.planGenerated = true
+    await interviewReport.save()
+
+    res.status(200).json({
+        message: "Interview preparation plan generated successfully.",
+        interviewReport
+    })
 }
 
 /**
@@ -97,7 +147,7 @@ async function getInterviewReportByIdController(req, res) {
  * @description Controller to get all interview reports of logged in user.
  */
 async function getAllInterviewReportsController(req, res) {
-    const interviewReports = await interviewReportModel.find({ user: req.user.id }).sort({ createdAt: -1 }).select("-resume -selfDescription -jobDescription -__v -technicalQuestions -behavioralQuestions -skillGaps -preparationPlan")
+    const interviewReports = await interviewReportModel.find({ user: req.user.id }).sort({ createdAt: -1 }).select("-resume -selfDescription -jobDescription -__v -technicalQuestions -behavioralQuestions -relevantSkills -skillGaps -preparationPlan")
 
     res.status(200).json({
         message: "Interview reports fetched successfully.",
@@ -108,4 +158,4 @@ async function getAllInterviewReportsController(req, res) {
 
 
 
-module.exports = { generateInterViewReportController, getInterviewReportByIdController, getAllInterviewReportsController }
+module.exports = { generateInterViewReportController, generatePreparationPlanController, getInterviewReportByIdController, getAllInterviewReportsController }

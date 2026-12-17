@@ -1,13 +1,15 @@
-import { getAllInterviewReports, generateInterviewReport, getInterviewReportById } from "../services/interview.api"
+import { getAllInterviewReports, generateInterviewReport, generatePreparationPlan as requestPreparationPlan, getInterviewReportById } from "../services/interview.api"
 import { useCallback, useContext, useEffect } from "react"
 import { InterviewContext } from "../InterviewContext.js"
 import { useParams } from "react-router"
+import { useAuth } from "../../auth/hooks/useAuth.js"
 
 
 export const useInterview = () => {
 
     const context = useContext(InterviewContext)
     const { interviewId } = useParams()
+    const { user, loading: authLoading } = useAuth()
 
     if (!context) {
         throw new Error("useInterview must be used within an InterviewProvider")
@@ -22,8 +24,20 @@ export const useInterview = () => {
             const response = await generateInterviewReport({ jobDescription, selfDescription, resumeFile })
             setReport(response.interviewReport)
             return response.interviewReport
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    const generatePlan = async ({ interviewId, days }) => {
+        setLoading(true)
+        setError("")
+        try {
+            const response = await requestPreparationPlan(interviewId, days)
+            setReport(response.interviewReport)
+            return response.interviewReport
         } catch (error) {
-            setError(error.response?.data?.message || "Could not generate the interview plan.")
+            setError(error.response?.data?.message || "Could not generate the preparation plan.")
             throw error
         } finally {
             setLoading(false)
@@ -64,11 +78,14 @@ export const useInterview = () => {
     useEffect(() => {
         if (interviewId) {
             getReportById(interviewId)
-        } else {
+        } else if (!authLoading && user) {
             getReports()
+        } else if (!authLoading) {
+            setReports([])
+            setError("")
         }
-    }, [ interviewId, getReportById, getReports ])
+    }, [ interviewId, getReportById, getReports, user, authLoading, setReports, setError ])
 
-    return { loading, report, reports, error, generateReport, getReportById, getReports }
+    return { loading, report, reports, error, generateReport, generatePlan, getReportById, getReports }
 
 }

@@ -27,10 +27,21 @@ $font-stack:     system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Robot
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     padding: 3rem 1.5rem;
     gap: 2rem;
 }
+
+.dashboard-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.8fr);
+    align-items: start;
+    gap: 1.5rem;
+    width: 100%;
+    max-width: 1280px;
+}
+
+.dashboard-form-column { min-width: 0; }
 
 // ── Page Header ──────────────────────────────────────────────────────────────
 .page-header {
@@ -59,7 +70,7 @@ $font-stack:     system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Robot
 // ── Main Card ─────────────────────────────────────────────────────────────────
 .interview-card {
     width: 100%;
-    max-width: 900px;
+    max-width: none;
     background-color: $bg-card;
     border: 1px solid $border-color;
     border-radius: 1rem;
@@ -320,6 +331,35 @@ $font-stack:     system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Robot
     &:active {
         transform: scale(0.98);
     }
+
+    &:disabled {
+        opacity: 0.6;
+        cursor: wait;
+    }
+}
+
+.report-open-button,
+.reports-message button {
+    align-self: flex-start;
+    padding: 0.45rem 0.75rem;
+    color: $text-primary;
+    background: $bg-panel;
+    border: 1px solid $border-color;
+    border-radius: 0.4rem;
+    cursor: pointer;
+    font: inherit;
+}
+
+.reports-message {
+    color: $text-muted;
+    font-size: 0.9rem;
+}
+
+.login-prompt {
+    color: $text-primary;
+    font-size: 0.9rem;
+
+    a { color: $accent-alt; font-weight: 600; }
 }
 
 .recent-reports{
@@ -327,23 +367,32 @@ $font-stack:     system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Robot
     flex-direction: column;
     gap: 0.75rem;
     width: 100%;
-    max-width: 900px;
+    max-width: none;
+    position: sticky;
+    top: 1rem;
+    padding: 1.25rem;
+    background-color: $bg-card;
+    border: 1px solid $border-color;
+    border-radius: 1rem;
+
+    h2 { font-size: 1rem; }
 
     .reports-list{
         display: flex;
+        flex-direction: column;
         gap: 0.75rem;
-        flex-wrap: wrap;
+        max-height: calc(100vh - 12rem);
+        overflow-y: auto;
 
         .report-item{
             background-color: $bg-card;
             border: 1px solid $border-color;
             border-radius: 0.5rem;
             padding: 1rem;
-            flex: 1;
+            width: 100%;
             display: flex;
             flex-direction: column;
             gap: 0.5rem;
-            cursor: pointer;
             flex-shrink: 0;
 
             .match-score {
@@ -362,14 +411,22 @@ $font-stack:     system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Robot
     display: flex;
     gap: 1.5rem;
 
-    a {
+    span {
         font-size: 0.8rem;
         color: $text-muted;
-        text-decoration: none;
-        transition: color 0.2s;
-
-        &:hover {
-            color: $text-primary;
-        }
     }
+}
+
+@media (max-width: 720px) {
+    .home-page { padding: 2rem 1rem; }
+    .page-header h1 { font-size: 1.75rem; }
+    .dashboard-layout { grid-template-columns: 1fr; }
+    .recent-reports { position: static; }
+    .recent-reports .reports-list { max-height: none; }
+    .interview-card__body { flex-direction: column; }
+    .interview-card__body { min-height: 0; }
+    .panel { min-height: 360px; }
+    .panel-divider { height: 1px; width: auto; }
+    .interview-card__footer { align-items: stretch; flex-direction: column; gap: 0.75rem; }
+    .generate-btn { justify-content: center; }
 }

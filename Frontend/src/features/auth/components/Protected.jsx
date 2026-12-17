@@ -1,5 +1,6 @@
 import { useAuth } from "../hooks/useAuth";
 import { Navigate } from "react-router";
+import AuthNav from "./AuthNav";
 
 const Protected = ({children}) => {
     const { loading,user } = useAuth()
@@ -10,10 +11,15 @@ const Protected = ({children}) => {
     }
 
     if(!user){
-        return <Navigate to={'/login'} />
+        return <Navigate to={'/'} replace />
     }
     
-    return children
+    return (
+        <>
+            <AuthNav />
+            {children}
+        </>
+    )
 }
 
 export default Protected

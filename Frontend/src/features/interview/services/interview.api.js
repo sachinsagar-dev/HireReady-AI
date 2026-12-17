@@ -23,6 +23,11 @@ export const generateInterviewReport = async ({ jobDescription, selfDescription,
 
 }
 
+export const generatePreparationPlan = async (interviewId, days) => {
+    const response = await api.post(`/api/interview/${interviewId}/plan`, { days })
+    return response.data
+}
+
 
 /**
  * @description Service to get interview report by interviewId.

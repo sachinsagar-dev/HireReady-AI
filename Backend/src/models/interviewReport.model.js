@@ -80,10 +80,21 @@ const interviewReportSchema = new mongoose.Schema({
         min: 0,
         max: 100,
     },
+    relevantSkills: [ String ],
     technicalQuestions: [ technicalQuestionSchema ],
     behavioralQuestions: [ behavioralQuestionSchema ],
     skillGaps: [ skillGapSchema ],
     preparationPlan: [ preparationPlanSchema ],
+    requestedDays: {
+        type: Number,
+        min: 7,
+        max: 30,
+        default: 7
+    },
+    planGenerated: {
+        type: Boolean,
+        default: false
+    },
     user: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "users"
@@ -99,4 +110,4 @@ const interviewReportSchema = new mongoose.Schema({
 
 const interviewReportModel = mongoose.model("InterviewReport", interviewReportSchema);
 
-module.exports = interviewReportModel;  
+module.exports = interviewReportModel;

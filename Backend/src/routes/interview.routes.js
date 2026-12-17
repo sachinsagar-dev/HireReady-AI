@@ -15,6 +15,13 @@ const interviewRouter = express.Router()
 interviewRouter.post("/", authMiddleware.authUser, upload.single("resume"), interviewController.generateInterViewReportController)
 
 /**
+ * @route POST /api/interview/:interviewId/plan
+ * @description Generate a selected-duration roadmap and interview question sets.
+ * @access private
+ */
+interviewRouter.post("/:interviewId/plan", authMiddleware.authUser, interviewController.generatePreparationPlanController)
+
+/**
  * @route GET /api/interview/report/:interviewId
  * @description get interview report by interviewId.
  * @access private
